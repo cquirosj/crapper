@@ -1,6 +1,6 @@
 # crapper
 
-CRAP scores for Clojure, Java, Go, TypeScript, Rust, Python, and Swift. One run detects the language of each source file, applies that language's complexity and coverage rules, and writes the snapshot [uml-viewer](https://github.com/unclebob/uml-viewer) already reads.
+CRAP scores for Clojure, Java, Go, TypeScript, Rust, Python, Swift, and C#. One run detects the language of each source file, applies that language's complexity and coverage rules, and writes the snapshot [uml-viewer](https://github.com/unclebob/uml-viewer) already reads.
 
 The formula is the one from [crap4clj](https://github.com/unclebob/crap4clj), [crap4java](https://github.com/unclebob/crap4java), and [crap4go](https://github.com/unclebob/crap4go):
 
@@ -53,6 +53,7 @@ uml-viewer groups entries by `:namespace` and joins each operation on `:name`. `
 | Rust | `crate::module`, or `crate::module::Type` | the function or method name |
 | Python | the dotted module path, or `module.Class` | the function or method name |
 | Swift | the module, or `Module.Type` | the function, method, initializer, subscript, or property |
+| C# | `Namespace.Type`, or `Namespace.Outer.Inner` | the method, constructor, property, or operator |
 
 Rename or move is a new entry. There is no identity matching across runs.
 
@@ -76,6 +77,14 @@ Entries are top-level functions, methods on classes, structs, enums, actors, ext
 
 The namespace is the module, or `Module.Type` for a member (`Module.Outer.Inner` for a nested type, `Module.Array` for an extension). The module is the SwiftPM target whose path contains the file, otherwise the directory under `Sources/`, otherwise the nearest `.xcworkspace`, or an `.xcodeproj` when that directory has no workspace, otherwise the dotted directory path with `src/` removed. uml-viewer groups on that namespace and joins `:name`. mutator uses the same function list, including each entry's byte span, so a nested closure's mutations belong to the enclosing function.
 
+C# counts `if`, `for`, `foreach`, `while`, `do`, each `catch`, a `when` filter or case guard, `?:`, each `case` and `default` label, each switch-expression arm including `_`, `&&`, `||`, `??`, `??=`, `?.`, and each `and` / `or` pattern combinator. `default(T)` is not a decision.
+
+Entries are methods, constructors (named after the type), finalizers (`~Type`), properties and indexers (`this`) that have a body, and operators (`operator +`, `implicit operator int`). A property is one entry: its `get` and `set` stay inside it. An abstract or interface member with no body, an auto-property, and an event are not entries. A local function or lambda stays inside the member that holds it. Top-level statements are one entry, `Main` in `Program`, the class the compiler generates for them.
+
+The namespace is the C# namespace (block or file-scoped, nested blocks joined with `.`) followed by the type chain, without generic parameters: `Acme.Billing.Repo` for `Repo<T>`. A type outside any namespace is its own namespace. Partial types share a namespace.
+
+C# skips build output and generated code: `bin/`, `obj/`, `Migrations/`, `*.g.cs`, `*.g.i.cs`, `*.Designer.cs`, and `*AssemblyInfo.cs`. Test code is a file named `*Tests.cs` / `*Test.cs` / `*Spec.cs`, or any file in a directory whose dotted name has a part ending in `Tests`, `Test`, `Specs`, or `Spec` (`Acme.Domain.Tests`, `Acme.UnitTests`, `Acme.Specs`).
+
 ## Coverage commands
 
 By default a run deletes the previous report for each language it is about to measure and regenerates it:
@@ -89,12 +98,26 @@ By default a run deletes the previous report for each language it is about to me
 | Rust | `cargo llvm-cov` or `cargo tarpaulin`, per Cargo package | `target/coverage/rust/lcov.info` |
 | Python | `coverage run` with pytest or unittest, then `coverage lcov` | `target/coverage/python/lcov.info` |
 | Swift | `swift test --enable-code-coverage`, then `llvm-cov export` (JSON by default); or `xcodebuild test -enableCodeCoverage YES` and `xcrun xccov view --report --json` | `target/coverage/swift/**/*.json` |
+| C# | `dotnet test <solution> --collect "XPlat Code Coverage" -- …Format=lcov` (coverlet), per solution | `target/coverage/csharp/lcov.info` |
 
 A missing tool or a failed test run scores that language at 0% and still writes the snapshot. Pass `--coverage-command` to replace those defaults with one command of your own. `--no-coverage` is the run that leaves coverage and CRAP as N/A.
 
 Swift coverage is region coverage. llvm-cov code regions count; branch, gap, skipped, and expansion regions do not. A report with no function regions uses segments that carry a count. An xccov report joins a function on `lineNumber` and uses `coveredLines` / `executableLines`. A path in the report may be absolute; the file is matched by suffix, as the other languages are.
 
 Each llvm-cov region is `(start_line, end_line, count)` on `SwiftFile.regions`. `SwiftFile.line_covered(line)` is true when the innermost region containing that line has a count greater than zero. A nested region with count zero leaves its lines uncovered, and a line in no region is uncovered. A segment is one line, so its start and end are the same. CRAP still counts each region once, and only when its start line lies in the function. An xccov summary stays `(line, covered, executable)` and is not a region, so `line_covered` does not read it.
+
+## C# coverage
+
+crapper runs `dotnet test` once for each solution that holds the C# sources: the nearest `.sln` or `.slnx` above each file, `.sln` first when a directory has both, because SDKs before 9.0.200 cannot read `.slnx`. With no solution in the tree, each test project runs on its own.
+
+```bash
+dotnet test Acme.sln --collect "XPlat Code Coverage" --results-directory target/coverage/csharp/raw \
+  -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=lcov
+```
+
+The test projects need the `coverlet.collector` package. The xUnit, NUnit, and MSTest templates already reference it. coverlet writes one `coverage.info` per test project. crapper merges them into `target/coverage/csharp/lcov.info`, summing hits, so a file that two test projects exercise keeps the hits from both. The LCOV paths are absolute and matched by suffix. A function with branch records is scored by its branches, the same as TypeScript.
+
+This uses the VSTest `--collect` option. Test projects that opt into Microsoft.Testing.Platform take different coverage options, and that path has not been tried. For those, produce LCOV yourself and pass `--coverage-command`, or put the report under `target/coverage/` and pass `--use-existing-coverage`.
 
 ## Swift coverage on a Mac
 
