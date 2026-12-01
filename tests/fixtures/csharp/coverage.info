@@ -1,0 +1,61 @@
+SF:/home/ci/work/acme/src/Acme.Domain/Billing/Invoice.cs
+FN:12,System.Int32 Acme.Domain.Billing.Invoice::Total()
+FNDA:2,System.Int32 Acme.Domain.Billing.Invoice::Total()
+DA:13,2
+DA:14,2
+DA:15,10
+DA:16,2
+DA:17,2
+DA:18,2
+DA:19,2
+DA:20,2
+DA:21,2
+BRDA:15,58,1,2
+BRDA:17,29,0,2
+BRDA:17,29,1,0
+BRDA:17,44,0,2
+BRDA:17,44,1,2
+BRDA:15,58,0,2
+FN:22,System.String Acme.Domain.Billing.Invoice::get_Size()
+FNDA:1,System.String Acme.Domain.Billing.Invoice::get_Size()
+DA:23,1
+DA:24,1
+DA:25,0
+DA:26,1
+DA:27,0
+DA:28,1
+BRDA:23,14,0,1
+BRDA:23,17,1,0
+BRDA:23,17,0,1
+BRDA:23,14,1,0
+FN:30,System.String Acme.Domain.Billing.Invoice::Untested(System.String)
+FNDA:0,System.String Acme.Domain.Billing.Invoice::Untested(System.String)
+DA:31,0
+DA:32,0
+DA:33,0
+BRDA:32,2,0,0
+BRDA:32,2,1,0
+BRDA:32,14,0,0
+BRDA:32,14,1,0
+FN:4,System.Void Acme.Domain.Billing.Invoice::.ctor(System.Int32)
+FNDA:2,System.Void Acme.Domain.Billing.Invoice::.ctor(System.Int32)
+DA:5,2
+DA:7,2
+DA:8,2
+DA:9,4
+DA:10,2
+BRDA:9,25,0,2
+BRDA:9,25,1,2
+FN:36,System.Int32 Acme.Domain.Billing.Invoice/Line::get_Amount()
+FNDA:0,System.Int32 Acme.Domain.Billing.Invoice/Line::get_Amount()
+DA:37,0
+FN:37,System.Boolean Acme.Domain.Billing.Invoice/Line::IsCredit()
+FNDA:0,System.Boolean Acme.Domain.Billing.Invoice/Line::IsCredit()
+DA:38,0
+LF:25
+LH:18
+BRF:16
+BRH:9
+FNF:6
+FNH:3
+end_of_record

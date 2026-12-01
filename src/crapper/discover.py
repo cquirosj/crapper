@@ -21,6 +21,7 @@ EXTENSIONS = {
     ".rs": "rust",
     ".py": "python",
     ".swift": "swift",
+    ".cs": "csharp",
 }
 
 SKIP_DIRS = {
@@ -70,10 +71,25 @@ JS_TEST_SUFFIXES = (
 )
 
 
+# C# build output and generated code are not sources.
+CSHARP_GENERATED_DIRS = {"bin", "obj", "Migrations"}
+CSHARP_GENERATED_SUFFIXES = (".g.cs", ".g.i.cs", ".Designer.cs", ".designer.cs", "AssemblyInfo.cs")
+# A test project is named `Acme.Domain.Tests`, `Acme.UnitTests`, `Acme.Specs`, ...
+CSHARP_TEST_SUFFIXES = ("Tests", "Test", "Specs", "Spec")
+
+
+def _csharp_generated(file_path: Path) -> bool:
+    if file_path.name.endswith(CSHARP_GENERATED_SUFFIXES):
+        return True
+    return any(part in CSHARP_GENERATED_DIRS for part in file_path.parts[:-1])
+
+
 def language_of(path: str | Path) -> str | None:
     file_path = Path(path)
     name = file_path.name
     if name.endswith(".d.ts"):
+        return None
+    if file_path.suffix == ".cs" and _csharp_generated(file_path):
         return None
     return EXTENSIONS.get(file_path.suffix)
 
@@ -88,22 +104,39 @@ def _swift_test(file_path: Path) -> bool:
     return any(part.endswith("Tests") for part in file_path.parts)
 
 
-def is_test_file(path: str | Path) -> bool:
-    file_path = Path(path)
+def _csharp_test(file_path: Path) -> bool:
+    """A file in a test project, or a file named `*Tests.cs`."""
+
+    if file_path.suffix != ".cs":
+        return False
+    if file_path.stem.endswith(CSHARP_TEST_SUFFIXES):
+        return True
+    return any(
+        token.endswith(CSHARP_TEST_SUFFIXES)
+        for part in file_path.parts[:-1]
+        for token in part.split(".")
+    )
+
+
+def _named_test(file_path: Path) -> bool:
     name = file_path.name
-    if name.endswith(GO_TEST_SUFFIX):
-        return True
-    if name.endswith(CLOJURE_TEST_SUFFIXES):
-        return True
-    if name.endswith(JS_TEST_SUFFIXES):
+    if name.endswith((GO_TEST_SUFFIX, *CLOJURE_TEST_SUFFIXES, *JS_TEST_SUFFIXES)):
         return True
     if name == "conftest.py":
         return True
-    if name.endswith("_test.py") or (name.startswith("test_") and name.endswith(".py")):
-        return True
-    if _swift_test(file_path):
-        return True
+    return name.endswith("_test.py") or (name.startswith("test_") and name.endswith(".py"))
+
+
+def _in_test_dir(file_path: Path) -> bool:
     return any(part in TEST_DIRS for part in file_path.parts)
+
+
+_TEST_CHECKS = (_named_test, _swift_test, _csharp_test, _in_test_dir)
+
+
+def is_test_file(path: str | Path) -> bool:
+    file_path = Path(path)
+    return any(check(file_path) for check in _TEST_CHECKS)
 
 
 def _walk(root: Path) -> list[Path]:
