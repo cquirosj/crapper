@@ -335,11 +335,16 @@ def python_roots(root: Path, files: list[Path]) -> list[Path]:
     return sorted(found)
 
 
+# Where a virtualenv keeps its interpreter: bin on POSIX, Scripts on Windows.
+_VENV_PYTHONS = ("bin/python", "Scripts/python.exe")
+
+
 def _python_executable(package: Path) -> str:
-    for relative in (".venv/bin/python", "venv/bin/python"):
-        candidate = package / relative
-        if candidate.is_file():
-            return str(candidate)
+    for venv in (".venv", "venv"):
+        for relative in _VENV_PYTHONS:
+            candidate = package / venv / relative
+            if candidate.is_file():
+                return str(candidate)
     return "python3"
 
 
