@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -56,6 +57,7 @@ def _git_status(root: Path, status: str):
     return fake
 
 
+@pytest.mark.skipif(shutil.which("bb") is None, reason="reads the EDN with Babashka (bb)")
 def test_project_snapshot_is_readable_as_crap4clj_edn(tmp_path):
     _write(
         tmp_path,
@@ -394,6 +396,7 @@ def test_changed_outside_a_repository_returns_gits_status(tmp_path, capsys):
     assert captured.err.strip()
 
 
+@pytest.mark.skipif(shutil.which("zsh") is None, reason="the uml loader is a zsh script")
 def test_uml_loader_rejects_a_missing_viewer(tmp_path):
     script = Path(__file__).resolve().parents[1] / "uml"
     completed = subprocess.run(

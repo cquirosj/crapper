@@ -1,7 +1,10 @@
 """Swift functions score the way a reader of the source would count branches."""
 
 import json
+import os
 from pathlib import Path
+
+import pytest
 
 from crapper.cli import run
 from crapper.coverage import SwiftFile, parse_swift_coverage
@@ -893,6 +896,10 @@ def test_llvm_cov_beside_swift_is_used_when_it_is_not_on_the_path(tmp_path, monk
     assert exports == [str(llvm)]
 
 
+# The stub programs are #!/bin/sh scripts, which Windows cannot run.
+runs_stubs = pytest.mark.skipif(os.name == "nt", reason="the stub programs are #!/bin/sh scripts")
+
+
 def _program(path: Path, body: str) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(body, encoding="utf-8")
@@ -904,6 +911,7 @@ def _which(found: dict[str, str]):
     return lambda name: found.get(name)
 
 
+@runs_stubs
 def test_xcrun_finds_llvm_cov_when_it_is_not_beside_swift(tmp_path, monkeypatch):
     llvm = tmp_path / "XcodeDefault.xctoolchain" / "usr" / "bin" / "llvm-cov"
     llvm.parent.mkdir(parents=True)
@@ -965,6 +973,7 @@ def test_llvm_cov_beside_swift_wins_over_xcrun(tmp_path, monkeypatch):
     assert llvm_cov_tool() == str(sibling.resolve())
 
 
+@runs_stubs
 def test_a_missing_or_failing_xcrun_leaves_llvm_cov_unset(tmp_path, monkeypatch):
     monkeypatch.setattr("crapper.runners.shutil.which", lambda name: None)
     assert llvm_cov_tool() is None
@@ -1051,6 +1060,7 @@ def test_a_bare_tests_file_is_not_the_test_binary(tmp_path):
     assert swift_test_binary(tmp_path) == packaged
 
 
+@runs_stubs
 def test_show_bin_path_is_preferred_to_another_build_product(tmp_path, monkeypatch):
     swift = _swift_stub(tmp_path / "swift")
     chosen = _xctest_binary(tmp_path, "products", "ZedTests")
@@ -1063,6 +1073,7 @@ def test_show_bin_path_is_preferred_to_another_build_product(tmp_path, monkeypat
     assert swift_test_binary(tmp_path) == chosen
 
 
+@runs_stubs
 def test_a_relative_show_bin_path_is_inside_the_package(tmp_path, monkeypatch):
     swift = _swift_stub(tmp_path / "swift")
     chosen = _xctest_binary(tmp_path, "products", "ZedTests")
@@ -1075,6 +1086,7 @@ def test_a_relative_show_bin_path_is_inside_the_package(tmp_path, monkeypatch):
     assert swift_test_binary(tmp_path) == chosen
 
 
+@runs_stubs
 def test_show_bin_path_falls_back_when_it_does_not_name_a_product(tmp_path, monkeypatch):
     swift = _swift_stub(tmp_path / "swift")
     chosen = tmp_path / ".build" / "debug" / "DemoPackageTests"
